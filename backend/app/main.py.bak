@@ -1,0 +1,50 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+from groq import Groq
+import os
+
+app = FastAPI(title="Hudko AI")
+
+class ChatRequest(BaseModel):
+    message: str
+    language: str = "en"
+
+@app.get("/")
+def home():
+    return {
+        "app":"Hudko AI",
+        "theme":"Karnataka Flag",
+        "languages":["kn","en","hi"]
+    }
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+
+    lang_map = {
+        "kn":"Always answer in Kannada.",
+        "en":"Always answer in English.",
+        "hi":"Always answer in Hindi."
+    }
+
+    client = Groq(
+        api_key=os.environ["GROQ_API_KEY"]
+    )
+
+    response = client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[
+            {
+                "role":"system",
+                "content":lang_map.get(req.language,"Always answer in English.")
+            },
+            {
+                "role":"user",
+                "content":req.message
+            }
+        ]
+    )
+
+    return {
+        "reply": response.choices[0].message.content,
+        "language": req.language
+    }

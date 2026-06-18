@@ -1,0 +1,7 @@
+CONTAINER ID   IMAGE                    COMMAND                  CREATED       STATUS         PORTS                                         NAMES
+d64c2c5f37f6   nginx                    "/docker-entrypoint.…"   6 hours ago   Up 5 minutes   0.0.0.0:3000->80/tcp, [::]:3000->80/tcp       hudko-ui
+7972cff3dd57   python:3.11              "sh -c 'pip install …"   6 hours ago   Up 4 hours     0.0.0.0:8001->8000/tcp, [::]:8001->8000/tcp   hudko-ai
+fc3973aa7895   valkey/valkey:9-alpine   "docker-entrypoint.s…"   2 days ago    Up 2 days      6379/tcp                                      searxng-valkey
+4eeff4a6da09   searxng/searxng:latest   "/usr/local/searxng/…"   2 days ago    Up 28 hours    0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp   searxng-core
+c4e6b5711d68   searxng/searxng:latest   "/usr/local/searxng/…"   4 days ago    Created                                                      searxng-clean
+e289a0388126   alpine                   "sh"                     4 days ago    Up 4 days                                                    blissful_boyd
