@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+.logo{
+font-size:34px;
+font-weight:900;
+letter-spacing:2px;
+color:#8B0000;
+font-family:Arial,sans-serif;
+text-transform:uppercase;
+}
+:root{
+--bg:#f5f5f5;
+--card:#ffffff;
+--text:#000;
+--header:#FFD700;
+}
+.dark{
+--bg:#121212;
+--card:#1e1e1e;
+--text:#fff;
+--header:#222;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
+.header{background:linear-gradient(to right,#FFD600 0%,#FFD600 50%,#FF0000 50%,#FF0000 100%);padding:10px 0px;display:flex;justify-content:space-between;align-items:center;height:65px;overflow:hidden;position:relative}.header:before{content:"";position:absolute;left:120px;top:50%;transform:translateY(-50%);width:70px;height:70px;background:url(/assets/yakshagana.png) center/contain no-repeat;opacity:.18;pointer-events:none}
+.logo{font-size:30px;font-weight:bold;color:#b71c1c}
+.chat{flex:1;overflow:auto;padding:12px}
+.user,.ai{
+padding:12px;
+border-radius:12px;
+margin:8px 0;
+max-width:55%;
+white-space:pre-wrap
+}
+.user{background:linear-gradient(135deg,#C8102E,#E10600);color:#fff;margin-left:auto;border-left:5px solid #FFD600;padding-left:16px;border-radius:22px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.ai{background:var(--card)}
+.bottom{position:fixed;bottom:10px;left:0;right:0;z-index:999;
+display:flex;
+gap:10px;
+padding:12px;
+background:var(--card)
+}
+input{
+flex:1;
+padding:12px;
+border-radius:10px;
+border:1px solid #ccc
+}
+button,select{
+padding:12px;
+border:none;
+border-radius:10px;
+cursor:pointer
+}
+.send{background:#b71c1c;color:#fff}
+.copybtn{
+margin-top:5px;
+font-size:12px;
+padding:4px 8px
+}
+.typing{
+animation:blink 1s infinite;
+font-style:italic;
+opacity:.7
+}
+</style>
+</head>
+<body>
+
+<div class="header" style="display:flex;justify-content:space-between;align-items:center;gap:15px;padding:0 15px;">
+<img src="/assets/hudko-logo.png" style="height:130px;width:auto;display:block;margin-left:-10px;">
+<div style="display:flex;align-items:center;gap:15px;gap:10px;">
+<button onclick="toggleDark()">🌙</button>
+<select id="language">
+<option value="kn">ಕನ್ನಡ</option>
+<option value="en">English</option>
+<option value="hi">हिन्दी</option>
+</select>
+</div>
+</div>
+
+<div id="chat" class="chat" style="height:calc(100vh - 170px);overflow-y:auto;padding-bottom:120px"></div>
+
+<div class="bottom">
+<input id="message" placeholder="Hudko AI ಗೆ ಕೇಳಿ...">
+
+<button onclick="startVoice()">🎤</button><button class="send" onclick="sendMessage()">ಕಳುಹಿಸಿ</button>
+</div>
+
+<script>
+const chat=document.getElementById('chat');
+
+function saveChat(){
+localStorage.setItem('hudko_history',chat.innerHTML);
+}
+
+function loadChat(){
+chat.innerHTML=localStorage.getItem('hudko_history')||'';
+}
+
+function toggleDark(){
+document.body.classList.toggle('dark');
+localStorage.setItem('hudko_dark',
+document.body.classList.contains('dark'));
+}
+
+if(localStorage.getItem('hudko_dark')==='true'){
+document.body.classList.add('dark');
+}
+
+async function sendMessage(){
+let msg=document.getElementById('message').value.trim();
+if(!msg)return;
+
+chat.innerHTML+=`<div class="user">${msg}</div>`;
+document.getElementById('message').value='';
+
+let typing=document.createElement('div');
+typing.className='ai typing';
+typing.id='typing';
+typing.innerText='Hudko AI typing...';
+chat.appendChild(typing);
+
+chat.scrollTop=chat.scrollHeight;
+
+let lang=document.getElementById('language').value;
+
+let res=await fetch('http://66.116.240.138:8001/chat',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+message:msg,
+language:lang
+})
+});
+
+
+let data=await res.json();
+if(true){
+let msg=document.createElement("div");
+msg.className="speakbtn";
+msg.innerHTML='<button onclick="speakText(this.parentElement.nextElementSibling.innerText)">🔊 Speak</button>';
+chat.appendChild(msg);
+}
+document.getElementById("typing").remove();
+
+let text=data.reply;
+let div=document.createElement("div");
+div.className="ai";
+chat.appendChild(div);
+let i=0;
+let timer=setInterval(()=>{
+div.innerHTML=text.substring(0,i++);
+chat.scrollTop=chat.scrollHeight;
+if(i>text.length){
+clearInterval(timer);
+div.innerHTML=text+"<br><button class=\"copybtn\" onclick=\"copyText(this.parentElement.innerText)\">📋 Copy</button>";
+saveChat();
+}
+},15);
+}
+
+function copyText(text){
+navigator.clipboard.writeText(text);
+}
+
+function clearLocal(){
+localStorage.clear();
+location.reload();
+}
+
+function startVoice(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert("Voice not supported");return;}
+const r=new SR();
+r.lang="kn-IN";
+r.start();
+r.onresult=function(e){
+document.getElementById("message").value=e.results[0][0].transcript;
+};
+}
+
+async function sendImage(){let file=document.getElementById("imgupload").files[0];let prompt=document.getElementById("message").value;let form=new FormData();form.append("image",file);form.append("prompt",prompt);let res=await fetch("http://66.116.240.138:8001/image",{method:"POST",body:form});let data=await res.json();alert("Image submitted");}
+loadChat();
+function pickImage(){document.getElementById("imgfile").click();}
+function speakText(text){
+ let s=new SpeechSynthesisUtterance(text);
+ let lang=document.getElementById("language").value;
+ if(lang==="kn") s.lang="kn-IN";
+ else if(lang==="hi") s.lang="hi-IN";
+ else s.lang="en-IN";
+ speechSynthesis.cancel();
+ speechSynthesis.speak(s);
+}
+
+</script>
+</body>
+</html>

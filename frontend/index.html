@@ -76,9 +76,10 @@ opacity:.7
 <div style="display:flex;align-items:center;gap:15px;gap:10px;">
 <button onclick="toggleDark()">🌙</button>
 <select id="language">
-<option value="kn">ಕನ್ನಡ</option>
+<option value="kn">Kannada</option>
+<option value="tcy">Tulu</option>
 <option value="en">English</option>
-<option value="hi">हिन्दी</option>
+<option value="hi">Hindi</option>
 </select>
 </div>
 </div>
@@ -86,7 +87,7 @@ opacity:.7
 <div id="chat" class="chat" style="height:calc(100vh - 170px);overflow-y:auto;padding-bottom:120px"></div>
 
 <div class="bottom">
-<input id="message" placeholder="Hudko AI ಗೆ ಕೇಳಿ..."
+<input id="message" placeholder="Hudko AI ಗೆ ಕೇಳಿ...">
 
 <button onclick="startVoice()">🎤</button><button class="send" onclick="sendMessage()">ಕಳುಹಿಸಿ</button>
 </div>
@@ -129,7 +130,7 @@ chat.scrollTop=chat.scrollHeight;
 
 let lang=document.getElementById('language').value;
 
-let res=await fetch('/chat',{
+let res=await fetch('http://66.116.240.138:8001/chat',{
 method:'POST',
 headers:{'Content-Type':'application/json'},
 body:JSON.stringify({
@@ -140,15 +141,28 @@ language:lang
 
 
 let data=await res.json();
+if(true){
+let msg=document.createElement("div");
+msg.className="speakbtn";
+msg.innerHTML='<button onclick="speakText(this.parentElement.nextElementSibling.innerText)">🔊 Speak</button>';
+chat.appendChild(msg);
+}
 document.getElementById("typing").remove();
 
+let text=data.reply;
 let div=document.createElement("div");
 div.className="ai";
-div.innerHTML=data.reply+"<br><button class=\"copybtn\" onclick=\"copyText(this.parentElement.innerText)\">📋 Copy</button>";
-
 chat.appendChild(div);
+let i=0;
+let timer=setInterval(()=>{
+div.innerHTML=text.substring(0,i++);
 chat.scrollTop=chat.scrollHeight;
+if(i>text.length){
+clearInterval(timer);
+div.innerHTML=text+"<br><button class=\"copybtn\" onclick=\"copyText(this.parentElement.innerText)\">📋 Copy</button>";
 saveChat();
+}
+},15);
 }
 
 function copyText(text){
@@ -174,6 +188,17 @@ document.getElementById("message").value=e.results[0][0].transcript;
 async function sendImage(){let file=document.getElementById("imgupload").files[0];let prompt=document.getElementById("message").value;let form=new FormData();form.append("image",file);form.append("prompt",prompt);let res=await fetch("http://66.116.240.138:8001/image",{method:"POST",body:form});let data=await res.json();alert("Image submitted");}
 loadChat();
 function pickImage(){document.getElementById("imgfile").click();}
+function speakText(text){
+ let s=new SpeechSynthesisUtterance(text);
+ let lang=document.getElementById("language").value;
+ if(lang==="kn") s.lang="kn-IN";
+ else if(lang==="hi") s.lang="hi-IN";
+else if(lang==="tcy") s.lang="kn-IN";
+ else s.lang="en-IN";
+ speechSynthesis.cancel();
+ speechSynthesis.speak(s);
+}
+
 </script>
 </body>
 </html>
